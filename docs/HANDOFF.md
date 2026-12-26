@@ -29,3 +29,11 @@
 - **實機待測**：iOS Safari／Android Chrome 主畫面加入名稱與離線獨立更新待實機確認。
 - **Beta 轉正條件**：轉正（移除 `Beta` 標記）前須補齊全 18 語系 `locales.js` 翻譯，並通過 5 角色黑盒假人驗貨（Persona QA）。
 - **發布員接手**：由 GH 發布員統一建立 `es-finiquito` 公開 Repo、推送 `main`、啟用 GitHub Pages（`main` `/`）、驗收正式站並投遞 `directory-queue`（附 `data-region="ES"`）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T23:07:59.376Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/es-finiquito（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/es-finiquito/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs es-finiquito --sync --queue` 投遞至 `webApps` 待合批收錄。
