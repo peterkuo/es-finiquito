@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ES Finiquito &amp; Severance — offline calculator for Spanish final pay (remaining month salary, unused vacation, 14th-month pagas extras) and dismissal indemnity (20d objective vs 33d/45d unfair).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ES Finiquito &amp; Severance">
+  <meta property="og:description" content="Calculate Spanish finiquito, prorated pagas extras, unused vacation days, and 20d/33d/45d dismissal indemnity offline.">
+  <title>ES Finiquito &amp; Severance</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ES Finiquito &amp; Severance</strong>
+          <span class="region-badge" data-text="regionBadge">ES · Spain</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated total gross settlement</span>
+        <span id="statusPill" class="status-pill" data-status="exempt">Finiquito + Exempt Indemnity</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalGrossValue" dir="ltr">€0.00</output>
+        <span id="netApprox" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <div class="foot-item">
+          <span class="muted" data-text="heroFiniquito">Finiquito (gross)</span>
+          <strong id="heroFiniquito" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="foot-item foot-right">
+          <span id="heroIndemnityLabel" class="muted" data-text="heroIndemnity">Severance (IRPF-exempt ≤€180k)</span>
+          <strong id="heroIndemnity" class="num accent-text" dir="ltr">€0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="dismissalLabel">Termination reason (Estatuto de los Trabajadores)</span>
+        <div class="type-grid" role="group">
+          <button type="button" class="seg-btn" data-type="unfair">
+            <strong data-text="typeUnfair">Unfair (33d)</strong>
+            <small data-text="typeUnfairSub">45d pre-2012</small>
+          </button>
+          <button type="button" class="seg-btn" data-type="objective">
+            <strong data-text="typeObjective">Objective (20d)</strong>
+            <small data-text="typeObjectiveSub">Max 12 months</small>
+          </button>
+          <button type="button" class="seg-btn" data-type="temp_end">
+            <strong data-text="typeTempEnd">Temp End (12d)</strong>
+            <small data-text="typeTempEndSub">Art. 49.1.c ET</small>
+          </button>
+          <button type="button" class="seg-btn" data-type="voluntary">
+            <strong data-text="typeVoluntary">Resignation (0d)</strong>
+            <small data-text="typeVoluntarySub">Finiquito only</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="pagasLabel">Annual pay structure</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-pagas="14" data-text="pagas14">14 pagas (2 extras apart)</button>
+          <button type="button" class="mode-btn" data-pagas="12" data-text="pagas12">12 pagas (extras prorated)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="monthlyGross" class="label" data-text="salaryLabel">Gross monthly salary (EUR)</label>
+          <div class="stepper">
+            <button id="salaryDown" type="button" aria-label="-100">−100</button>
+            <input id="monthlyGross" type="number" inputmode="decimal" min="500" max="30000" step="50" value="2200">
+            <button id="salaryUp" type="button" aria-label="+100">+100</button>
+          </div>
+          <small id="annualEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="irpfPct" class="label" data-text="irpfLabel">IRPF withholding on Finiquito (%)</label>
+          <div class="stepper">
+            <button id="irpfDown" type="button" aria-label="-1">−1</button>
+            <input id="irpfPct" type="number" inputmode="decimal" min="0" max="47" step="0.5" value="15">
+            <button id="irpfUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <small id="ssNote" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="startDate" class="label" data-text="startDateLabel">Start date (Fecha de alta)</label>
+          <input id="startDate" type="date" value="2022-03-01">
+        </div>
+        <div class="field">
+          <label for="endDate" class="label" data-text="endDateLabel">End date (Fecha de baja)</label>
+          <input id="endDate" type="date" value="2026-06-15">
+        </div>
+      </div>
+      <small id="tenureNote" class="muted num"></small>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="vacAnnual" class="label" data-text="vacAnnualLabel">Annual vacation days</label>
+          <div class="stepper">
+            <button id="vacAnnualDown" type="button" aria-label="-1">−1</button>
+            <input id="vacAnnual" type="number" inputmode="numeric" min="20" max="45" step="1" value="30">
+            <button id="vacAnnualUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="vacTaken" class="label" data-text="vacTakenLabel">Vacation days taken YTD</label>
+          <div class="stepper">
+            <button id="vacTakenDown" type="button" aria-label="-1">−1</button>
+            <input id="vacTaken" type="number" inputmode="decimal" min="0" max="45" step="0.5" value="5">
+            <button id="vacTakenUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+      </div>
+      <small id="vacNote" class="muted num"></small>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Settlement Breakdown</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-sal"></i><span data-text="legSalary">Month salary</span></span>
+          <span class="leg-item"><i class="swatch swatch-vac"></i><span data-text="legVac">Vacation</span></span>
+          <span class="leg-item"><i class="swatch swatch-pagas"></i><span data-text="legPagas">Pagas extras</span></span>
+          <span class="leg-item"><i class="swatch swatch-ind"></i><span data-text="legIndemnity">Severance</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="breakdownSvg" viewBox="0 0 640 52" role="img" aria-label="Settlement proportional bar"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdSalary">Remaining month salary</span>
+          <strong id="bdSalary" class="num" dir="ltr">€0.00</strong>
+          <small id="bdSalarySub" class="muted num"></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdVac">Unused vacation</span>
+          <strong id="bdVac" class="num" dir="ltr">€0.00</strong>
+          <small id="bdVacSub" class="muted num"></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdPagas">Prorated pagas extras</span>
+          <strong id="bdPagas" class="num" dir="ltr">€0.00</strong>
+          <small id="bdPagasSub" class="muted num"></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdIndemnity">Dismissal indemnity</span>
+          <strong id="bdIndemnity" class="num accent-text" dir="ltr">€0.00</strong>
+          <small id="bdIndemnitySub" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="compare-strip">
+        <span class="label" data-text="compTitle">20d Objective vs 33d/45d Unfair</span>
+        <div class="compare-row">
+          <div class="compare-cell">
+            <span class="muted" data-text="compObjLabel">Objective (20d)</span>
+            <strong id="compObjective" class="num" dir="ltr">€0.00</strong>
+          </div>
+          <div class="compare-cell">
+            <span class="muted" data-text="compUnfairLabel">Unfair (33d/45d)</span>
+            <strong id="compUnfair" class="num accent-text" dir="ltr">€0.00</strong>
+          </div>
+          <div class="compare-cell">
+            <span class="muted" data-text="compDeltaLabel">Gap</span>
+            <strong id="compDelta" class="num" dir="ltr">+€0.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy breakdown</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="basisHeading">Pagas Extras &amp; 2025–2026 Rules (ES)</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-accrual="semestral" data-text="accrualSemestral">Semestral accrual (H1 Jan–Jun / H2 Jul–Dec)</button>
+        <button type="button" class="rule-btn" data-accrual="anual" data-text="accrualAnual">Annual accrual (12-month cycle)</button>
+      </div>
+      <p data-text="basisNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Privacy</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="es-finiquito.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-finiquito&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
