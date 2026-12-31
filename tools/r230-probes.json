@@ -1,0 +1,289 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": null,
+    "grouped": [
+      "36,500.00",
+      null
+    ],
+    "min": "100",
+    "max": "1000000000",
+    "extra": [
+      [
+        "36500",
+        3650000
+      ],
+      [
+        "36500.00",
+        3650000
+      ],
+      [
+        "16576.00",
+        1657600
+      ],
+      [
+        "123456.78",
+        12345678
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "36500.123",
+        null
+      ]
+    ],
+    "basis": "ES-FINIQUITO-SALARY: Strict positive EUR gross annual salary parser (1.00..10000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+  },
+  "fields": {
+    "grossAnnualSalaryField": {
+      "field": "grossAnnualSalaryEur",
+      "outputId": "severanceEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "36500.00",
+        1650000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0.00",
+          null
+        ],
+        [
+          "-100.00",
+          null
+        ],
+        [
+          "10000000.01",
+          null
+        ],
+        [
+          "36,500.00",
+          null
+        ],
+        [
+          "36500.123",
+          null
+        ]
+      ],
+      "basis": "Gross annual salary in EUR (1.00..10000000.00, ungrouped, <=2dp)"
+    },
+    "serviceYearsField": {
+      "field": "serviceYears",
+      "outputId": "severanceEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "5.00",
+        1650000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "60.01",
+          null
+        ],
+        [
+          "5.123",
+          null
+        ]
+      ],
+      "basis": "Continuous service years (0.00..60.00, <=2dp)"
+    },
+    "terminationTypeField": {
+      "field": "terminationType",
+      "outputId": "severanceEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "objetivo",
+        1000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "unfair",
+          null
+        ],
+        [
+          "disciplinario",
+          null
+        ]
+      ],
+      "basis": "Termination type enum (improcedente / objetivo / voluntaria)"
+    },
+    "unpaidDaysField": {
+      "field": "unpaidDays",
+      "outputId": "unpaidSalaryEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "15",
+        150000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "32",
+          null
+        ],
+        [
+          "15.5",
+          null
+        ]
+      ],
+      "basis": "Unpaid worked days in exit month (integer 0..31)"
+    },
+    "unusedVacationDaysField": {
+      "field": "unusedVacationDays",
+      "outputId": "vacationPayEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "10.0",
+        100000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.5",
+          null
+        ],
+        [
+          "60.1",
+          null
+        ],
+        [
+          "10.25",
+          null
+        ]
+      ],
+      "basis": "Unused accrued vacation days (0.0..60.0, <=1dp)"
+    },
+    "proratedPagasField": {
+      "field": "proratedPagasEur",
+      "outputId": "finiquitoGrossEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "1500.00",
+        150000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "5000000.01",
+          null
+        ],
+        [
+          "1,500.00",
+          null
+        ],
+        [
+          "1500.123",
+          null
+        ]
+      ],
+      "basis": "Accrued prorated pagas extras in EUR (0.00..5000000.00, ungrouped, <=2dp)"
+    },
+    "irpfPctField": {
+      "field": "irpfPct",
+      "outputId": "finiquitoIrpfEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "20.00",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "47.01",
+          null
+        ],
+        [
+          "15.123",
+          null
+        ]
+      ],
+      "basis": "IRPF withholding percentage (0.00..47.00, <=2dp)"
+    }
+  },
+  "boundaries": {
+    "improcedente24mCap": {
+      "field": "serviceYears",
+      "outputId": "isCapped",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "22.11",
+        false
+      ],
+      "at": [
+        "22.12",
+        false
+      ],
+      "after": [
+        "22.13",
+        true
+      ],
+      "basis": "Despido improcedente 24-month cap (2 x annual salary): 33d/yr * 22.12yr = 729.96d (uncapped) vs 22.13yr = 730.29d -> capped at 2 x annual"
+    },
+    "irpf180kCap": {
+      "field": "grossAnnualSalaryEur",
+      "outputId": "exceedsIrpfExemptCap",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "398181.81",
+        false
+      ],
+      "at": [
+        "398181.82",
+        false
+      ],
+      "after": [
+        "398181.83",
+        true
+      ],
+      "basis": "Art. 7.e LIRPF €180,000 severance exemption on default 5yr improcedente (165/365): 398181.82 * 165 / 365 = 180000.00 (false); 398181.83 -> 180000.01 (true)"
+    }
+  }
+}

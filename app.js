@@ -1,489 +1,481 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'es-finiquito.language';
-const stateKey = 'es-finiquito.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.esFiniquitoCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  monthlyGross: 2200,
-  numPagas: 14,
-  pagaAccrual: 'semestral',
-  dismissalType: 'unfair',
-  startDate: '2022-03-01',
-  endDate: '2026-06-15',
-  vacAnnualDays: 30,
-  vacTakenDays: 5,
-  irpfPct: 15
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatEur(amount) {
-  const val = Number.isFinite(amount) ? amount : 0;
-  return '€' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function formatEurShort(amount) {
-  const val = Number.isFinite(amount) ? amount : 0;
-  return '€' + Math.round(val).toLocaleString('en-US');
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'es-finiquito', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-const shareBtn = el('share');
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const code = currentLang();
-    const t = messages[code];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
       }
-    }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-}
 
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'es';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-function renderBreakdownBar(res) {
-  const svg = el('breakdownSvg');
-  if (!svg) return;
-  const W = 640;
-  const H = 52;
-  const barY = 12;
-  const barH = 28;
-  const total = res.totalGross;
-  const nodes = [];
-
-  if (total <= 0) {
-    nodes.push(svgEl('rect', { x: 0, y: barY, width: W, height: barH, rx: 8, fill: '#e2e0d5' }));
-    svg.replaceChildren(...nodes);
-    return;
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.es || {};
   }
 
-  const parts = [
-    { val: res.remainingSalary, color: '#4d6b7a' },
-    { val: res.vacationPay, color: '#b8822c' },
-    { val: res.pagasExtras, color: '#9c5b43' },
-    { val: res.indemnity, color: '#2f5746' }
-  ].filter(p => p.val > 0);
+  function formatEurCents(cents) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-€' : '€') + grouped + '.' + rem;
+  }
 
-  nodes.push(svgEl('rect', { x: 0, y: barY, width: W, height: barH, rx: 8, fill: '#e2e0d5' }));
+  function setLang(lang, persist = true) {
+    currentLang = (lang === 'en' || lang === 'zh-TW') ? lang : 'es';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
+  }
 
-  const clip = svgEl('clipPath', { id: 'barClip' });
-  clip.appendChild(svgEl('rect', { x: 0, y: barY, width: W, height: barH, rx: 8 }));
-  const defs = svgEl('defs');
-  defs.appendChild(clip);
-  nodes.push(defs);
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
 
-  const g = svgEl('g', { 'clip-path': 'url(#barClip)' });
-  let x = 0;
-  for (let i = 0; i < parts.length; i++) {
-    const w = i === parts.length - 1 ? Math.max(0, W - x) : (parts[i].val / total) * W;
-    if (w > 0.5) {
-      g.appendChild(svgEl('rect', { x: x.toFixed(2), y: barY, width: w.toFixed(2), height: barH, fill: parts[i].color }));
-      if (i > 0) {
-        g.appendChild(svgEl('line', { x1: x.toFixed(2), y1: barY, x2: x.toFixed(2), y2: barY + barH, stroke: '#fffef9', 'stroke-width': 2 }));
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
       }
+      host.appendChild(box);
     }
-    x += w;
-  }
-  nodes.push(g);
-  svg.replaceChildren(...nodes);
-}
 
-function render() {
-  const code = currentLang();
-  const t = messages[code];
-  const res = computeFiniquito(state);
-  state = res.config;
-
-  // Hero card
-  const pill = el('statusPill');
-  if (res.dateInvalid) {
-    pill.dataset.status = 'error';
-    pill.textContent = t.statusDateError;
-  } else if (state.dismissalType === 'voluntary') {
-    pill.dataset.status = 'finiquito';
-    pill.textContent = t.statusFiniquitoOnly;
-  } else if (state.dismissalType === 'temp_end') {
-    pill.dataset.status = 'taxed';
-    pill.textContent = t.statusTaxedIndemnity;
-  } else {
-    pill.dataset.status = 'exempt';
-    pill.textContent = t.statusExempt;
-  }
-
-  el('totalGrossValue').textContent = formatEur(res.totalGross);
-  el('netApprox').textContent = t.netApprox
-    .replace('{net}', formatEur(res.totalNet))
-    .replace('{ss}', (res.ssRate * 100).toFixed(2))
-    .replace('{irpf}', String(state.irpfPct));
-
-  el('heroFiniquito').textContent = formatEur(res.finiquitoGross);
-  el('heroIndemnityLabel').textContent = state.dismissalType === 'temp_end'
-    ? t.heroIndemnityTaxed
-    : t.heroIndemnity;
-  el('heroIndemnity').textContent = formatEur(res.indemnity);
-
-  // Segmented controls
-  for (const btn of document.querySelectorAll('[data-type]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.type === state.dismissalType));
-  }
-  for (const btn of document.querySelectorAll('[data-pagas]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.pagas) === state.numPagas));
-  }
-  for (const btn of document.querySelectorAll('[data-accrual]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.accrual === state.pagaAccrual));
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
   }
 
-  // Inputs sync
-  const salInput = el('monthlyGross');
-  if (document.activeElement !== salInput) salInput.value = String(state.monthlyGross);
-  el('annualEquiv').textContent = t.annualEquiv
-    .replace('{annual}', formatEurShort(res.annualGross))
-    .replace('{daily}', formatEur(res.dailySalary));
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-  const irpfInput = el('irpfPct');
-  if (document.activeElement !== irpfInput) irpfInput.value = String(state.irpfPct);
-  el('ssNote').textContent = t.ssNote.replace('{ss}', (res.ssRate * 100).toFixed(2));
+    syncInputsToDom();
+    renderAlerts();
 
-  const startInput = el('startDate');
-  if (document.activeElement !== startInput) startInput.value = state.startDate;
-  const endInput = el('endDate');
-  if (document.activeElement !== endInput) endInput.value = state.endDate;
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
 
-  if (res.dateInvalid) {
-    el('tenureNote').textContent = t.tenureInvalid;
-  } else {
-    const years = Math.floor(res.totalMonths / 12);
-    const remMonths = res.totalMonths % 12;
-    const tpl = (state.dismissalType === 'unfair' && res.usedPre2012Tranche)
-      ? t.tenurePre2012
-      : t.tenureNote;
-    el('tenureNote').textContent = tpl
-      .replace('{years}', String(years))
-      .replace('{remMonths}', String(remMonths))
-      .replace('{months}', String(res.totalMonths));
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msTotalVal', 'msSeveranceVal', 'msNetVal',
+      'kpiTotalVal', 'kpiSeveranceVal', 'kpiFiniquitoVal', 'kpiNetVal',
+      'rowDailyVal', 'rowSeveranceVal', 'rowCompObjVal', 'rowCompImpVal', 'rowCompDeltaVal',
+      'rowUnpaidVal', 'rowVacationVal', 'rowPagasVal', 'rowFiniquitoVal',
+      'rowExemptVal', 'rowSsVal', 'rowIrpfVal', 'rowNetVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
+      return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    setText('msTotalVal', formatEurCents(res.totalGrossEur));
+    setText('msSeveranceVal', formatEurCents(res.severanceEur));
+    setText('msNetVal', formatEurCents(res.totalNetEur));
+
+    setText('kpiTotalVal', formatEurCents(res.totalGrossEur));
+    setText('kpiSeveranceVal', formatEurCents(res.severanceEur));
+    setText('kpiFiniquitoVal', formatEurCents(res.finiquitoGrossEur));
+    setText('kpiNetVal', formatEurCents(res.totalNetEur));
+
+    const capTag = runtime.terminationType === 'voluntaria'
+      ? d.tagVoluntary
+      : (res.isCapped ? d.tagCapped : d.tagUncapped);
+
+    setText('rowDailyVal', formatEurCents(res.dailySalaryEur));
+    setText('rowSeveranceVal', `${formatEurCents(res.severanceEur)} · ${capTag}`);
+    setText('rowCompObjVal', formatEurCents(res.compObjetivoEur));
+    setText('rowCompImpVal', formatEurCents(res.compImprocedenteEur));
+    setText('rowCompDeltaVal', '+' + formatEurCents(res.compDeltaEur));
+    setText('rowUnpaidVal', formatEurCents(res.unpaidSalaryEur));
+    setText('rowVacationVal', formatEurCents(res.vacationPayEur));
+    setText('rowPagasVal', formatEurCents(Math.round(Number(runtime.proratedPagasEur) * 100)));
+    setText('rowFiniquitoVal', formatEurCents(res.finiquitoGrossEur));
+    setText('rowExemptVal', formatEurCents(res.exemptSeveranceEur));
+    setText('rowSsVal', formatEurCents(res.finiquitoSsEur));
+    setText('rowIrpfVal', formatEurCents(Number(res.finiquitoIrpfEur) + Number(res.severanceIrpfEur)));
+    setText('rowNetVal', formatEurCents(res.totalNetEur));
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = runtime.terminationType === 'voluntaria'
+      ? d.stVolOk
+      : (runtime.terminationType === 'objetivo' ? d.stObjOk : d.stImpOk);
+    if (res.isCapped) {
+      bannerCls = 'status-warn';
+      bannerMsg += d.stCappedSuffix;
+    }
+    if (res.exceedsIrpfExemptCap) {
+      bannerCls = 'status-warn';
+      bannerMsg += d.stIrpfExcessSuffix;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
   }
 
-  const vacAnnualInput = el('vacAnnual');
-  if (document.activeElement !== vacAnnualInput) vacAnnualInput.value = String(state.vacAnnualDays);
-  const vacTakenInput = el('vacTaken');
-  if (document.activeElement !== vacTakenInput) vacTakenInput.value = String(state.vacTakenDays);
-
-  if (res.vacExcessDays > 0) {
-    el('vacNote').textContent = t.vacExcessNote.replace('{excess}', res.vacExcessDays.toFixed(1));
-  } else {
-    el('vacNote').textContent = t.vacNote
-      .replace('{pending}', res.vacPendingDays.toFixed(1))
-      .replace('{accrued}', res.vacAccruedDays.toFixed(1));
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
   }
 
-  // Breakdown grid
-  el('bdSalary').textContent = formatEur(res.remainingSalary);
-  el('bdSalarySub').textContent = t.bdSalarySub
-    .replace('{worked}', String(res.workedDaysInMonth))
-    .replace('{dim}', String(res.daysInExitMonth));
-
-  el('bdVac').textContent = formatEur(res.vacationPay);
-  el('bdVacSub').textContent = t.bdVacSub.replace('{days}', res.vacPendingDays.toFixed(1));
-
-  el('bdPagas').textContent = formatEur(res.pagasExtras);
-  el('bdPagasSub').textContent = state.numPagas === 14 ? t.bdPagasSub14 : t.bdPagasSub12;
-
-  el('bdIndemnity').textContent = formatEur(res.indemnity);
-  el('bdIndemnitySub').textContent = (res.indemnityCapped ? t.bdIndemnityCapped : t.bdIndemnitySub)
-    .replace('{days}', res.indemnityDays.toFixed(1));
-
-  // Comparison strip
-  el('compObjective').textContent = formatEur(res.compObjective);
-  el('compUnfair').textContent = formatEur(res.compUnfair);
-  el('compDelta').textContent = '+' + formatEur(res.compDelta);
-
-  renderBreakdownBar(res);
-}
-
-// Event wiring
-for (const btn of document.querySelectorAll('[data-type]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, dismissalType: btn.dataset.type });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-pagas]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, numPagas: Number(btn.dataset.pagas) });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-accrual]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, pagaAccrual: btn.dataset.accrual });
-    saveState();
-    render();
-  };
-}
-
-function updateField(key, val) {
-  state = normalizeConfig({ ...state, [key]: val });
-  saveState();
-  render();
-}
-
-el('salaryDown').onclick = () => updateField('monthlyGross', state.monthlyGross - 100);
-el('salaryUp').onclick = () => updateField('monthlyGross', state.monthlyGross + 100);
-el('monthlyGross').oninput = () => {
-  const v = Number(el('monthlyGross').value);
-  if (Number.isFinite(v) && v >= 500) updateField('monthlyGross', v);
-};
-el('monthlyGross').onblur = () => { el('monthlyGross').value = String(state.monthlyGross); };
-
-el('irpfDown').onclick = () => updateField('irpfPct', state.irpfPct - 1);
-el('irpfUp').onclick = () => updateField('irpfPct', state.irpfPct + 1);
-el('irpfPct').oninput = () => {
-  const v = Number(el('irpfPct').value);
-  if (Number.isFinite(v) && v >= 0 && v <= 47) updateField('irpfPct', v);
-};
-el('irpfPct').onblur = () => { el('irpfPct').value = String(state.irpfPct); };
-
-el('startDate').onchange = () => updateField('startDate', el('startDate').value);
-el('endDate').onchange = () => updateField('endDate', el('endDate').value);
-
-el('vacAnnualDown').onclick = () => updateField('vacAnnualDays', state.vacAnnualDays - 1);
-el('vacAnnualUp').onclick = () => updateField('vacAnnualDays', state.vacAnnualDays + 1);
-el('vacAnnual').oninput = () => {
-  const v = Number(el('vacAnnual').value);
-  if (Number.isFinite(v) && v >= 20) updateField('vacAnnualDays', v);
-};
-el('vacAnnual').onblur = () => { el('vacAnnual').value = String(state.vacAnnualDays); };
-
-el('vacTakenDown').onclick = () => updateField('vacTakenDays', state.vacTakenDays - 1);
-el('vacTakenUp').onclick = () => updateField('vacTakenDays', state.vacTakenDays + 1);
-el('vacTaken').oninput = () => {
-  const v = Number(el('vacTaken').value);
-  if (Number.isFinite(v) && v >= 0) updateField('vacTakenDays', v);
-};
-el('vacTaken').onblur = () => { el('vacTaken').value = String(state.vacTakenDays); };
-
-el('copySummary').onclick = async () => {
-  const code = currentLang();
-  const t = messages[code];
-  const res = computeFiniquito(state);
-  const typeLabels = {
-    unfair: t.typeUnfair,
-    objective: t.typeObjective,
-    temp_end: t.typeTempEnd,
-    voluntary: t.typeVoluntary
-  };
-  const text = t.summaryTemplate
-    .replace('{type}', typeLabels[state.dismissalType])
-    .replace('{start}', state.startDate)
-    .replace('{end}', state.endDate)
-    .replace('{months}', String(res.totalMonths))
-    .replace('{pagas}', String(state.numPagas))
-    .replace('{sal}', formatEur(res.remainingSalary))
-    .replace('{vac}', formatEur(res.vacationPay))
-    .replace('{extras}', formatEur(res.pagasExtras))
-    .replace('{fin}', formatEur(res.finiquitoGross))
-    .replace('{ind}', formatEur(res.indemnity))
-    .replace('{gross}', formatEur(res.totalGross))
-    .replace('{net}', formatEur(res.totalNet));
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
     } else {
-      showToast(t.copyFallback);
+      drafts = { ...drafts, [id]: raw };
     }
-  } catch {
-    showToast(t.copyFallback);
+    render();
   }
-};
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function getTypeLabel(d) {
+    if (runtime.terminationType === 'objetivo') return d.typeObj;
+    if (runtime.terminationType === 'voluntaria') return d.typeVol;
+    return d.typeImp;
   }
-};
 
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
-    }
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblSalary}: €${runtime.grossAnnualSalaryEur} | ${d.lblYears}: ${runtime.serviceYears} | ${d.lblType}: ${getTypeLabel(d)}`,
+      `${d.kpiSeverance}: ${formatEurCents(r.severanceEur)} | ${d.kpiFiniquito}: ${formatEurCents(r.finiquitoGrossEur)} | ${d.kpiNet}: ${formatEurCents(r.totalNetEur)}`
+    ].join('\n');
   }
-});
 
-// Global error boundary fallback
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'es' ? 'Concepto' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'es' ? 'Importe' : 'Value');
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblSalary, runtime.grossAnnualSalaryEur],
+      [d.lblYears, runtime.serviceYears],
+      [d.lblType, getTypeLabel(d)],
+      [d.rowDaily, formatEurCents(r.dailySalaryEur)],
+      [d.rowSeverance, formatEurCents(r.severanceEur)],
+      [d.rowCompObj, formatEurCents(r.compObjetivoEur)],
+      [d.rowCompImp, formatEurCents(r.compImprocedenteEur)],
+      [d.rowCompDelta, formatEurCents(r.compDeltaEur)],
+      [d.rowUnpaid, formatEurCents(r.unpaidSalaryEur)],
+      [d.rowVacation, formatEurCents(r.vacationPayEur)],
+      [d.rowPagas, formatEurCents(Math.round(Number(runtime.proratedPagasEur) * 100))],
+      [d.rowFiniquito, formatEurCents(r.finiquitoGrossEur)],
+      [d.kpiTotal, formatEurCents(r.totalGrossEur)],
+      [d.rowExempt, formatEurCents(r.exemptSeveranceEur)],
+      [d.rowSs, formatEurCents(r.finiquitoSsEur)],
+      [d.rowIrpf, formatEurCents(Number(r.finiquitoIrpfEur) + Number(r.severanceIrpfEur))],
+      [d.rowNet, formatEurCents(r.totalNetEur)]
+    ];
+    shell.exportCsvFile('es-finiquito-2026.csv', rows);
+    showToast(d.csvDone);
+  }
 
-translate();
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'es' || savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'es';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('es-finiquito', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

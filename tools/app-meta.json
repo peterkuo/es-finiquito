@@ -1,0 +1,76 @@
+{
+  "slug": "es-finiquito",
+  "region": "ES",
+  "modelFamily": "M06",
+  "defaultLang": "es",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "Finiquito & Severance (Spain)",
+  "displayNameZh": "西班牙離職結算 Finiquito",
+  "shortName": "Finiquito España",
+  "descriptionEn": "Offline calculator for Spain dismissal severance (Estatuto de los Trabajadores Arts. 53 & 56: 33d/24m unfair, 20d/12m objective, €0 resignation), finiquito (unpaid days, unused vacation, prorated pagas extras), and Art. 7.e LIRPF €180,000 exemption.",
+  "langs": ["es", "en", "zh-TW"],
+  "presets": {
+    "improcedente5y": {
+      "grossAnnualSalaryEur": "36500.00",
+      "serviceYears": "5.00",
+      "terminationType": "improcedente",
+      "unpaidDays": "0",
+      "unusedVacationDays": "0.0",
+      "proratedPagasEur": "0.00",
+      "irpfPct": "15.00"
+    },
+    "objetivo5y": {
+      "grossAnnualSalaryEur": "36500.00",
+      "serviceYears": "5.00",
+      "terminationType": "objetivo",
+      "unpaidDays": "0",
+      "unusedVacationDays": "0.0",
+      "proratedPagasEur": "0.00",
+      "irpfPct": "15.00"
+    },
+    "cap24m": {
+      "grossAnnualSalaryEur": "36500.00",
+      "serviceYears": "30.00",
+      "terminationType": "improcedente",
+      "unpaidDays": "0",
+      "unusedVacationDays": "0.0",
+      "proratedPagasEur": "0.00",
+      "irpfPct": "15.00"
+    },
+    "voluntariaFin": {
+      "grossAnnualSalaryEur": "36500.00",
+      "serviceYears": "5.00",
+      "terminationType": "voluntaria",
+      "unpaidDays": "15",
+      "unusedVacationDays": "10.0",
+      "proratedPagasEur": "1500.00",
+      "irpfPct": "15.00"
+    }
+  },
+  "directoryNames": {
+    "en": "Finiquito & Severance (Spain)",
+    "zh-TW": "西班牙離職結算 Finiquito",
+    "zh-CN": "西班牙离职结算 Finiquito",
+    "ja": "スペイン退職精算・解雇補償",
+    "ko": "스페인 퇴직 정산 계산기",
+    "es": "Finiquito e Indemnización (España)",
+    "pt": "Rescisão e Indenização (Espanha)",
+    "fr": "Solde de tout compte (Espagne)",
+    "de": "Abfindungsrechner (Spanien)",
+    "it": "Liquidazione e TFR (Spagna)",
+    "ru": "Расчёт при увольнении (Испания)",
+    "tr": "Kıdem ve İhbar Hesaplayıcı (İspanya)",
+    "ar": "حاسبة تصفية نهاية الخدمة (إسبانيا)",
+    "hi": "स्पेन अंतिम वेतन और मुआवज़ा कैलकुलेटर",
+    "bn": "স্পেন চূড়ান্ত বেতন ও ক্ষতিপূরণ ক্যালকুলেটর",
+    "id": "Kalkulator Pesangon & Finiquito (Spanyol)",
+    "vi": "Tính lương thôi việc (Tây Ban Nha)",
+    "th": "คำนวณเงินชดเชยเลิกจ้าง (สเปน)"
+  },
+  "lawScopeZh": "西班牙勞工法（Estatuto de los Trabajadores 第 53、56 條）2026 資遣費（不當解僱 33 天／年上限 24 個月、客觀解僱 20 天／年上限 12 個月、自願離職 €0）、Finiquito 結算（未付日薪、未休年假、獎金比例）與 LIRPF 第 7.e 條 €180,000 免稅上限之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "西班牙離職結算 Finiquito 與資遣費（33d/24m、20d/12m、€180k 免稅）即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（預估總額、資遣費、實領淨額）與完整明細",
+  "phoneReasonZh": "行動裝置快速試算西班牙不當／客觀解僱資遣費上限與 Finiquito 結算明細",
+  "desktopReasonZh": "桌面瀏覽器核對西班牙勞工法條文、20d 與 33d 資遣費對比與 A4 列印存檔"
+}

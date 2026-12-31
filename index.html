@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="es" data-region="ES">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ES Finiquito &amp; Severance — offline calculator for Spanish final pay (remaining month salary, unused vacation, 14th-month pagas extras) and dismissal indemnity (20d objective vs 33d/45d unfair).">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Calculadora offline de finiquito e indemnización por despido en España (Estatuto de los Trabajadores Arts. 53 y 56): despido improcedente 33 días/año máx. 24 mensualidades, objetivo 20 días/año máx. 12 mensualidades, baja voluntaria €0 y exención IRPF €180.000.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ES Finiquito &amp; Severance">
-  <meta property="og:description" content="Calculate Spanish finiquito, prorated pagas extras, unused vacation days, and 20d/33d/45d dismissal indemnity offline.">
-  <title>ES Finiquito &amp; Severance</title>
+  <meta property="og:title" content="Finiquito e Indemnización (España 2026)">
+  <meta property="og:description" content="Calcula offline tu indemnización por despido (33d/24m improcedente, 20d/12m objetivo, €0 baja voluntaria) y finiquito en España.">
+  <title>Finiquito e Indemnización (España 2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,256 +29,204 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Ir a la calculadora</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">ES Finiquito &amp; Severance</strong>
-          <span class="region-badge" data-text="regionBadge">ES · Spain</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M15.5 8.5a4.5 4.5 0 1 0 0 7M7.5 10.5h6M7.5 13.5h5.5" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Finiquito e Indemnización (ES)</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">ET Arts. 53 y 56 · 33d/24m Improcedente · 20d/12m Objetivo · IRPF €180k</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Idioma</label>
+        <select id="langSelect" class="lang-select" aria-label="Idioma">
+          <option value="es" selected>ES</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="es-finiquito-offline.html" data-text="offlineSave" data-title="offlineTitle">Versión offline</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Acerca de</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Estimated total gross settlement</span>
-        <span id="statusPill" class="status-pill" data-status="exempt">Finiquito + Exempt Indemnity</span>
-      </div>
-      <div class="hero-metric">
-        <output id="totalGrossValue" dir="ltr">€0.00</output>
-        <span id="netApprox" class="sub-metric"></span>
-      </div>
-      <div class="hero-foot">
-        <div class="foot-item">
-          <span class="muted" data-text="heroFiniquito">Finiquito (gross)</span>
-          <strong id="heroFiniquito" class="num" dir="ltr">€0.00</strong>
-        </div>
-        <div class="foot-item foot-right">
-          <span id="heroIndemnityLabel" class="muted" data-text="heroIndemnity">Severance (IRPF-exempt ≤€180k)</span>
-          <strong id="heroIndemnity" class="num accent-text" dir="ltr">€0.00</strong>
-        </div>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">Estatuto de los Trabajadores (RDLeg 2/2015) · 33d/24m (2× anual) · 20d/12m (1× anual) · Exención LIRPF Art. 7.e €180.000</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Resumen de liquidación">
+      <div class="ms-item"><span data-text="msTotal">Total bruto</span><strong id="msTotalVal">€16,500.00</strong></div>
+      <div class="ms-item"><span data-text="msSeverance">Indemnización</span><strong id="msSeveranceVal">€16,500.00</strong></div>
+      <div class="ms-item"><span data-text="msNet">Neto est.</span><strong id="msNetVal">€16,500.00</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field">
-        <span class="label" data-text="dismissalLabel">Termination reason (Estatuto de los Trabajadores)</span>
-        <div class="type-grid" role="group">
-          <button type="button" class="seg-btn" data-type="unfair">
-            <strong data-text="typeUnfair">Unfair (33d)</strong>
-            <small data-text="typeUnfairSub">45d pre-2012</small>
-          </button>
-          <button type="button" class="seg-btn" data-type="objective">
-            <strong data-text="typeObjective">Objective (20d)</strong>
-            <small data-text="typeObjectiveSub">Max 12 months</small>
-          </button>
-          <button type="button" class="seg-btn" data-type="temp_end">
-            <strong data-text="typeTempEnd">Temp End (12d)</strong>
-            <small data-text="typeTempEndSub">Art. 49.1.c ET</small>
-          </button>
-          <button type="button" class="seg-btn" data-type="voluntary">
-            <strong data-text="typeVoluntary">Resignation (0d)</strong>
-            <small data-text="typeVoluntarySub">Finiquito only</small>
-          </button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Salario, Antigüedad y Finiquito (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Restablecer</button>
         </div>
-      </div>
 
-      <div class="field">
-        <span class="label" data-text="pagasLabel">Annual pay structure</span>
-        <div class="mode-row" role="group">
-          <button type="button" class="mode-btn" data-pagas="14" data-text="pagas14">14 pagas (2 extras apart)</button>
-          <button type="button" class="mode-btn" data-pagas="12" data-text="pagas12">12 pagas (extras prorated)</button>
+        <div class="preset-row" role="group" aria-label="Escenarios rápidos">
+          <button type="button" class="chip" data-preset="improcedente5y" data-text="presetImp5y">Improcedente 5a</button>
+          <button type="button" class="chip" data-preset="objetivo5y" data-text="presetObj5y">Objetivo 5a</button>
+          <button type="button" class="chip" data-preset="cap24m" data-text="presetCap24m">Tope 24m (30a)</button>
+          <button type="button" class="chip" data-preset="voluntariaFin" data-text="presetVolFin">Voluntaria + Fin.</button>
         </div>
-      </div>
 
-      <div class="num-grid">
-        <div class="field">
-          <label for="monthlyGross" class="label" data-text="salaryLabel">Gross monthly salary (EUR)</label>
-          <div class="stepper">
-            <button id="salaryDown" type="button" aria-label="-100">−100</button>
-            <input id="monthlyGross" type="number" inputmode="decimal" min="500" max="30000" step="50" value="2200">
-            <button id="salaryUp" type="button" aria-label="+100">+100</button>
+        <div class="fields-grid">
+          <div class="field">
+            <label for="grossAnnualSalaryEur" data-text="lblSalary">Salario bruto anual (€)</label>
+            <input id="grossAnnualSalaryEur" name="grossAnnualSalaryEur" type="text" inputmode="decimal" autocomplete="off" value="36500.00">
+            <small class="hint" data-text="hintSalary">Bruto anual con pagas extras prorrateadas (1–10.000.000 €, sin comas). Salario diario = anual / 365.</small>
           </div>
-          <small id="annualEquiv" class="muted num"></small>
-        </div>
-
-        <div class="field">
-          <label for="irpfPct" class="label" data-text="irpfLabel">IRPF withholding on Finiquito (%)</label>
-          <div class="stepper">
-            <button id="irpfDown" type="button" aria-label="-1">−1</button>
-            <input id="irpfPct" type="number" inputmode="decimal" min="0" max="47" step="0.5" value="15">
-            <button id="irpfUp" type="button" aria-label="+1">+1</button>
+          <div class="field">
+            <label for="serviceYears" data-text="lblYears">Antigüedad (años)</label>
+            <input id="serviceYears" name="serviceYears" type="text" inputmode="decimal" autocomplete="off" value="5.00">
+            <small class="hint" data-text="hintYears">Años de servicio continuo (0,00–60,00, contrato posterior al 12/02/2012).</small>
           </div>
-          <small id="ssNote" class="muted num"></small>
-        </div>
-      </div>
-
-      <div class="num-grid">
-        <div class="field">
-          <label for="startDate" class="label" data-text="startDateLabel">Start date (Fecha de alta)</label>
-          <input id="startDate" type="date" value="2022-03-01">
-        </div>
-        <div class="field">
-          <label for="endDate" class="label" data-text="endDateLabel">End date (Fecha de baja)</label>
-          <input id="endDate" type="date" value="2026-06-15">
-        </div>
-      </div>
-      <small id="tenureNote" class="muted num"></small>
-
-      <div class="num-grid">
-        <div class="field">
-          <label for="vacAnnual" class="label" data-text="vacAnnualLabel">Annual vacation days</label>
-          <div class="stepper">
-            <button id="vacAnnualDown" type="button" aria-label="-1">−1</button>
-            <input id="vacAnnual" type="number" inputmode="numeric" min="20" max="45" step="1" value="30">
-            <button id="vacAnnualUp" type="button" aria-label="+1">+1</button>
+          <div class="field field-wide">
+            <label for="terminationType" data-text="lblType">Tipo de extinción (ET)</label>
+            <select id="terminationType" name="terminationType">
+              <option value="improcedente" data-text="typeImp" selected>Improcedente (33d/24m)</option>
+              <option value="objetivo" data-text="typeObj">Objetivo (20d/12m)</option>
+              <option value="voluntaria" data-text="typeVol">Baja voluntaria (€0)</option>
+            </select>
+            <small class="hint" data-text="hintType">Improcedente: 33d/año máx. 24m (2× anual). Objetivo: 20d/año máx. 12m (1× anual). Voluntaria: €0.</small>
+          </div>
+          <div class="field">
+            <label for="unpaidDays" data-text="lblUnpaid">Días trabajados sin cobrar</label>
+            <input id="unpaidDays" name="unpaidDays" type="text" inputmode="numeric" autocomplete="off" value="0">
+            <small class="hint" data-text="hintUnpaid">Días pendientes del último mes (0–31) incluidos en el finiquito.</small>
+          </div>
+          <div class="field">
+            <label for="unusedVacationDays" data-text="lblVacation">Vacaciones no disfrutadas</label>
+            <input id="unusedVacationDays" name="unusedVacationDays" type="text" inputmode="decimal" autocomplete="off" value="0.0">
+            <small class="hint" data-text="hintVacation">Días devengados y pendientes de cobro (0,0–60,0; Art. 38 ET).</small>
+          </div>
+          <div class="field">
+            <label for="proratedPagasEur" data-text="lblPagas">Pagas extras devengadas (€)</label>
+            <input id="proratedPagasEur" name="proratedPagasEur" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintPagas">Parte proporcional pendiente (0 € si ya están prorrateadas en 12 pagas).</small>
+          </div>
+          <div class="field">
+            <label for="irpfPct" data-text="lblIrpf">Retención IRPF (%)</label>
+            <input id="irpfPct" name="irpfPct" type="text" inputmode="decimal" autocomplete="off" value="15.00">
+            <small class="hint" data-text="hintIrpf">Aplicado al finiquito y al exceso de indemnización sobre €180.000 (0–47%).</small>
           </div>
         </div>
 
-        <div class="field">
-          <label for="vacTaken" class="label" data-text="vacTakenLabel">Vacation days taken YTD</label>
-          <div class="stepper">
-            <button id="vacTakenDown" type="button" aria-label="-1">−1</button>
-            <input id="vacTaken" type="number" inputmode="decimal" min="0" max="45" step="0.5" value="5">
-            <button id="vacTakenUp" type="button" aria-label="+1">+1</button>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Guardar en este navegador</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Borrar datos guardados</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">¿Confirmar borrado?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancelar</button>
           </div>
         </div>
-      </div>
-      <small id="vacNote" class="muted num"></small>
-    </section>
+      </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 class="chart-title" data-text="chartTitle">Settlement Breakdown</h2>
-        <div class="legend" dir="ltr">
-          <span class="leg-item"><i class="swatch swatch-sal"></i><span data-text="legSalary">Month salary</span></span>
-          <span class="leg-item"><i class="swatch swatch-vac"></i><span data-text="legVac">Vacation</span></span>
-          <span class="leg-item"><i class="swatch swatch-pagas"></i><span data-text="legPagas">Pagas extras</span></span>
-          <span class="leg-item"><i class="swatch swatch-ind"></i><span data-text="legIndemnity">Severance</span></span>
-        </div>
-      </div>
-
-      <div class="svg-wrap">
-        <svg id="breakdownSvg" viewBox="0 0 640 52" role="img" aria-label="Settlement proportional bar"></svg>
-      </div>
-
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdSalary">Remaining month salary</span>
-          <strong id="bdSalary" class="num" dir="ltr">€0.00</strong>
-          <small id="bdSalarySub" class="muted num"></small>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdVac">Unused vacation</span>
-          <strong id="bdVac" class="num" dir="ltr">€0.00</strong>
-          <small id="bdVacSub" class="muted num"></small>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdPagas">Prorated pagas extras</span>
-          <strong id="bdPagas" class="num" dir="ltr">€0.00</strong>
-          <small id="bdPagasSub" class="muted num"></small>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdIndemnity">Dismissal indemnity</span>
-          <strong id="bdIndemnity" class="num accent-text" dir="ltr">€0.00</strong>
-          <small id="bdIndemnitySub" class="muted num"></small>
-        </div>
-      </div>
-
-      <div class="compare-strip">
-        <span class="label" data-text="compTitle">20d Objective vs 33d/45d Unfair</span>
-        <div class="compare-row">
-          <div class="compare-cell">
-            <span class="muted" data-text="compObjLabel">Objective (20d)</span>
-            <strong id="compObjective" class="num" dir="ltr">€0.00</strong>
-          </div>
-          <div class="compare-cell">
-            <span class="muted" data-text="compUnfairLabel">Unfair (33d/45d)</span>
-            <strong id="compUnfair" class="num accent-text" dir="ltr">€0.00</strong>
-          </div>
-          <div class="compare-cell">
-            <span class="muted" data-text="compDeltaLabel">Gap</span>
-            <strong id="compDelta" class="num" dir="ltr">+€0.00</strong>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Liquidación e Indemnización Estimada</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copiar</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Exportar CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Compartir</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Imprimir A4</button>
           </div>
         </div>
-      </div>
 
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy breakdown</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiTotal">Total bruto liquidación</span>
+            <strong id="kpiTotalVal" class="kpi-value">€16,500.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiSeverance">Indemnización legal</span>
+            <strong id="kpiSeveranceVal" class="kpi-value">€16,500.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiFiniquito">Finiquito bruto</span>
+            <strong id="kpiFiniquitoVal" class="kpi-value">€0.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNet">Neto estimado a cobrar</span>
+            <strong id="kpiNetVal" class="kpi-value">€16,500.00</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Desglose Estatuto de los Trabajadores y Fiscal</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowDaily">Salario diario regulador (anual / 365)</dt><dd id="rowDailyVal">—</dd></div>
+            <div><dt data-text="rowSeverance">Indemnización aplicable</dt><dd id="rowSeveranceVal">—</dd></div>
+            <div><dt data-text="rowCompObj">Referencia: Despido objetivo (20d/12m)</dt><dd id="rowCompObjVal">—</dd></div>
+            <div><dt data-text="rowCompImp">Referencia: Despido improcedente (33d/24m)</dt><dd id="rowCompImpVal">—</dd></div>
+            <div><dt data-text="rowCompDelta">Diferencia (Improcedente − Objetivo)</dt><dd id="rowCompDeltaVal">—</dd></div>
+            <div><dt data-text="rowUnpaid">Salario días pendientes del mes</dt><dd id="rowUnpaidVal">—</dd></div>
+            <div><dt data-text="rowVacation">Vacaciones no disfrutadas</dt><dd id="rowVacationVal">—</dd></div>
+            <div><dt data-text="rowPagas">Pagas extras devengadas</dt><dd id="rowPagasVal">—</dd></div>
+            <div><dt data-text="rowFiniquito">Subtotal finiquito bruto</dt><dd id="rowFiniquitoVal">—</dd></div>
+            <div><dt data-text="rowExempt">Indemnización exenta IRPF (Art. 7.e ≤€180k)</dt><dd id="rowExemptVal">—</dd></div>
+            <div><dt data-text="rowSs">Seguridad Social trabajador (6,50% finiquito)</dt><dd id="rowSsVal">—</dd></div>
+            <div><dt data-text="rowIrpf">Retención IRPF (finiquito + exceso &gt;€180k)</dt><dd id="rowIrpfVal">—</dd></div>
+            <div><dt data-text="rowNet">Total neto estimado</dt><dd id="rowNetVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Portapapeles bloqueado — selecciona y copia el texto:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Cerrar</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Base Legal (2026) y Alcance</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430" target="_blank" rel="noopener noreferrer">BOE — Real Decreto Legislativo 2/2015, Estatuto de los Trabajadores (Arts. 38, 49, 53 y 56)</a></li>
+        <li><a href="https://www.poderjudicial.es/cgpj/es/Servicios/Utilidades/Calculo-de-indemnizaciones-por-extincion-de-contrato-de-trabajo/" target="_blank" rel="noopener noreferrer">CGPJ (Poder Judicial) — Calculadora oficial de indemnizaciones por extinción de contrato</a></li>
+        <li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764" target="_blank" rel="noopener noreferrer">BOE — Ley 35/2006 del IRPF (Art. 7.e: exención de indemnizaciones por despido hasta €180.000)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-    <button id="share" type="button" data-text="share">Share</button>
-
-    <section class="help-section">
-      <h3 data-text="basisHeading">Pagas Extras &amp; 2025–2026 Rules (ES)</h3>
-      <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-accrual="semestral" data-text="accrualSemestral">Semestral accrual (H1 Jan–Jun / H2 Jul–Dec)</button>
-        <button type="button" class="rule-btn" data-accrual="anual" data-text="accrualAnual">Annual accrual (12-month cycle)</button>
-      </div>
-      <p data-text="basisNote"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Privacy</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Acerca de</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Cerrar</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>es-finiquito-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="es-finiquito.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Actualizaciones automáticas online</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Buscar actualizaciones</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-finiquito&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

@@ -1,0 +1,154 @@
+{
+  "appId": "es-finiquito",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "grossAnnualSalaryEur": "36500.00",
+    "serviceYears": "5.00",
+    "terminationType": "improcedente",
+    "unpaidDays": "0",
+    "unusedVacationDays": "0.0",
+    "proratedPagasEur": "0.00",
+    "irpfPct": "15.00"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": null,
+      "grouped": [
+        "36,500.00",
+        null
+      ],
+      "min": "100",
+      "max": "1000000000",
+      "extra": [
+        ["36500", 3650000],
+        ["36500.00", 3650000],
+        ["16576.00", 1657600],
+        ["123456.78", 12345678],
+        ["-1.00", null],
+        ["36500.123", null]
+      ],
+      "basis": "ES-FINIQUITO-SALARY: Strict positive EUR gross annual salary parser (1.00..10000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "grossAnnualSalaryField": {
+        "field": "grossAnnualSalaryEur",
+        "outputId": "severanceEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["36500.00", 1650000],
+        "cases": [["", null], ["0.00", null], ["-100.00", null], ["10000000.01", null], ["36,500.00", null], ["36500.123", null]],
+        "basis": "Gross annual salary in EUR (1.00..10000000.00, ungrouped, <=2dp)"
+      },
+      "serviceYearsField": {
+        "field": "serviceYears",
+        "outputId": "severanceEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["5.00", 1650000],
+        "cases": [["", null], ["-1.00", null], ["60.01", null], ["5.123", null]],
+        "basis": "Continuous service years (0.00..60.00, <=2dp)"
+      },
+      "terminationTypeField": {
+        "field": "terminationType",
+        "outputId": "severanceEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["objetivo", 1000000],
+        "cases": [["", null], ["unfair", null], ["disciplinario", null]],
+        "basis": "Termination type enum (improcedente / objetivo / voluntaria)"
+      },
+      "unpaidDaysField": {
+        "field": "unpaidDays",
+        "outputId": "unpaidSalaryEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["15", 150000],
+        "cases": [["", null], ["-1", null], ["32", null], ["15.5", null]],
+        "basis": "Unpaid worked days in exit month (integer 0..31)"
+      },
+      "unusedVacationDaysField": {
+        "field": "unusedVacationDays",
+        "outputId": "vacationPayEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["10.0", 100000],
+        "cases": [["", null], ["-0.5", null], ["60.1", null], ["10.25", null]],
+        "basis": "Unused accrued vacation days (0.0..60.0, <=1dp)"
+      },
+      "proratedPagasField": {
+        "field": "proratedPagasEur",
+        "outputId": "finiquitoGrossEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["1500.00", 150000],
+        "cases": [["", null], ["-1.00", null], ["5000000.01", null], ["1,500.00", null], ["1500.123", null]],
+        "basis": "Accrued prorated pagas extras in EUR (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "irpfPctField": {
+        "field": "irpfPct",
+        "outputId": "finiquitoIrpfEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["20.00", 0],
+        "cases": [["", null], ["-1.00", null], ["47.01", null], ["15.123", null]],
+        "basis": "IRPF withholding percentage (0.00..47.00, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "improcedente24mCap": {
+        "field": "serviceYears",
+        "outputId": "isCapped",
+        "evaluationDate": "2026-06-01",
+        "before": ["22.11", false],
+        "at": ["22.12", false],
+        "after": ["22.13", true],
+        "basis": "Despido improcedente 24-month cap (2 x annual salary): 33d/yr * 22.12yr = 729.96d (uncapped) vs 22.13yr = 730.29d -> capped at 2 x annual"
+      },
+      "irpf180kCap": {
+        "field": "grossAnnualSalaryEur",
+        "outputId": "exceedsIrpfExemptCap",
+        "evaluationDate": "2026-06-01",
+        "before": ["398181.81", false],
+        "at": ["398181.82", false],
+        "after": ["398181.83", true],
+        "basis": "Art. 7.e LIRPF €180,000 severance exemption on default 5yr improcedente (165/365): 398181.82 * 165 / 365 = 180000.00 (false); 398181.83 -> 180000.01 (true)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1: Improcedente €36,500/yr, 5 yrs -> €16,500.00", {}, {"dailySalaryEur": 10000, "severanceEur": 1650000, "isCapped": false, "compObjetivoEur": 1000000, "compImprocedenteEur": 1650000, "compDeltaEur": 650000, "exemptSeveranceEur": 1650000, "taxableSeveranceEur": 0, "finiquitoGrossEur": 0, "totalGrossEur": 1650000, "totalNetEur": 1650000}, "5 * 33 * €100 = €16,500.00; fully IRPF-exempt"],
+    ["O02", "LAW-SPEC Case 2: Objetivo €36,500/yr, 5 yrs -> €10,000.00", {"terminationType": "objetivo"}, {"severanceEur": 1000000, "isCapped": false, "compObjetivoEur": 1000000, "compImprocedenteEur": 1650000, "totalGrossEur": 1000000, "totalNetEur": 1000000}, "5 * 20 * €100 = €10,000.00"],
+    ["O03", "LAW-SPEC Case 3: Objetivo 12-month cap hit (€36,500/yr, 25 yrs -> €36,500.00)", {"serviceYears": "25.00", "terminationType": "objetivo"}, {"severanceEur": 3650000, "isCapped": true, "compObjetivoEur": 3650000, "totalGrossEur": 3650000, "totalNetEur": 3650000}, "Raw 25*20*€100=€50,000 capped at 12m (1*annual) = €36,500.00"],
+    ["O04", "LAW-SPEC Case 4: Improcedente 24-month cap hit (€36,500/yr, 30 yrs -> €73,000.00)", {"serviceYears": "30.00", "terminationType": "improcedente"}, {"severanceEur": 7300000, "isCapped": true, "compImprocedenteEur": 7300000, "totalGrossEur": 7300000, "totalNetEur": 7300000}, "Raw 30*33*€100=€99,000 capped at 24m (2*annual) = €73,000.00"],
+    ["O05", "LAW-SPEC Case 5: Voluntary resignation (€36,500/yr, 10 yrs -> €0.00 severance)", {"serviceYears": "10.00", "terminationType": "voluntaria"}, {"severanceEur": 0, "isCapped": false, "totalGrossEur": 0, "totalNetEur": 0}, "Baja voluntaria Art. 49.1.d ET = €0.00 statutory severance"],
+    ["O06", "Boundary Objetivo just below 12m cap (18.24 yrs -> €36,480.00)", {"serviceYears": "18.24", "terminationType": "objetivo"}, {"severanceEur": 3648000, "isCapped": false}, "18.24 * 20 * €100 = €36,480.00 < €36,500 cap"],
+    ["O07", "Boundary Objetivo exact 12m cap (18.25 yrs -> €36,500.00)", {"serviceYears": "18.25", "terminationType": "objetivo"}, {"severanceEur": 3650000, "isCapped": false}, "18.25 * 20 * €100 = €36,500.00 == €36,500 cap (not exceeded)"],
+    ["O08", "Boundary Objetivo 0.01 yr above 12m cap (18.26 yrs -> capped €36,500.00)", {"serviceYears": "18.26", "terminationType": "objetivo"}, {"severanceEur": 3650000, "isCapped": true}, "Raw €36,520.00 > €36,500 cap -> €36,500.00, isCapped=true"],
+    ["O09", "Boundary Improcedente just below 24m cap (22.12 yrs -> €72,996.00)", {"serviceYears": "22.12", "terminationType": "improcedente"}, {"severanceEur": 7299600, "isCapped": false}, "22.12 * 33 * €100 = €72,996.00 < €73,000 cap"],
+    ["O10", "Boundary Improcedente just above 24m cap (22.13 yrs -> capped €73,000.00)", {"serviceYears": "22.13", "terminationType": "improcedente"}, {"severanceEur": 7300000, "isCapped": true}, "Raw €73,029.00 > €73,000 cap -> €73,000.00, isCapped=true"],
+    ["O11", "Zero service years Improcedente -> €0.00", {"serviceYears": "0.00", "terminationType": "improcedente"}, {"severanceEur": 0, "isCapped": false, "totalNetEur": 0}, "0 years * 33d = €0.00"],
+    ["O12", "Zero service years Objetivo -> €0.00", {"serviceYears": "0.00", "terminationType": "objetivo"}, {"severanceEur": 0, "isCapped": false, "totalNetEur": 0}, "0 years * 20d = €0.00"],
+    ["O13", "Short tenure 0.50 yr Improcedente -> €1,650.00", {"serviceYears": "0.50", "terminationType": "improcedente"}, {"severanceEur": 165000, "isCapped": false}, "0.50 * 33 * €100 = €1,650.00"],
+    ["O14", "Short tenure 0.25 yr Objetivo -> €500.00", {"serviceYears": "0.25", "terminationType": "objetivo"}, {"severanceEur": 50000, "isCapped": false}, "0.25 * 20 * €100 = €500.00"],
+    ["O15", "Voluntaria Finiquito only (15d unpaid, 10d vac, €1,500 pagas, 15% IRPF)", {"terminationType": "voluntaria", "unpaidDays": "15", "unusedVacationDays": "10.0", "proratedPagasEur": "1500.00", "irpfPct": "15.00"}, {"severanceEur": 0, "unpaidSalaryEur": 150000, "vacationPayEur": 100000, "finiquitoGrossEur": 400000, "finiquitoSsEur": 26000, "finiquitoIrpfEur": 60000, "totalDeductionsEur": 86000, "totalGrossEur": 400000, "totalNetEur": 314000}, "Finiquito €4,000 - 6.5% SS (€260) - 15% IRPF (€600) = €3,140 net"],
+    ["O16", "Combined Improcedente 5y + Finiquito €4,000 (15% IRPF)", {"unpaidDays": "15", "unusedVacationDays": "10.0", "proratedPagasEur": "1500.00", "irpfPct": "15.00"}, {"severanceEur": 1650000, "finiquitoGrossEur": 400000, "totalGrossEur": 2050000, "totalDeductionsEur": 86000, "totalNetEur": 1964000}, "€16,500 exempt severance + €3,140 net finiquito = €19,640.00"],
+    ["O17", "Combined Objetivo 5y + Finiquito (10d unpaid, 5.5d vac, 20% IRPF)", {"terminationType": "objetivo", "unpaidDays": "10", "unusedVacationDays": "5.5", "irpfPct": "20.00"}, {"severanceEur": 1000000, "unpaidSalaryEur": 100000, "vacationPayEur": 55000, "finiquitoGrossEur": 155000, "finiquitoSsEur": 10075, "finiquitoIrpfEur": 31000, "totalDeductionsEur": 41075, "totalGrossEur": 1155000, "totalNetEur": 1113925}, "€1,550 finiquito: 6.5% SS=€100.75, 20% IRPF=€310; net=€10,000+€1,139.25=€11,139.25"],
+    ["O18", "Art. 7.e LIRPF exact €180,000.00 exempt boundary (Objetivo 20y)", {"grossAnnualSalaryEur": "180000.00", "serviceYears": "20.00", "terminationType": "objetivo", "irpfPct": "40.00"}, {"severanceEur": 18000000, "exemptSeveranceEur": 18000000, "taxableSeveranceEur": 0, "exceedsIrpfExemptCap": false, "severanceIrpfEur": 0, "totalNetEur": 18000000}, "€180,000.00 exact is 100% IRPF-exempt under Art. 7.e LIRPF"],
+    ["O19", "Art. 7.e LIRPF €180,000.01 cliff (1 cent above exemption cap)", {"grossAnnualSalaryEur": "180000.01", "serviceYears": "20.00", "terminationType": "objetivo", "irpfPct": "40.00"}, {"severanceEur": 18000001, "exemptSeveranceEur": 18000000, "taxableSeveranceEur": 1, "exceedsIrpfExemptCap": true, "severanceIrpfEur": 0, "totalNetEur": 18000001}, "€180,000.01 triggers exceedsIrpfExemptCap=true with 1 cent taxable"],
+    ["O20", "Executive Improcedente €150k/yr, 25y -> €300k cap (€120k taxable at 45% IRPF)", {"grossAnnualSalaryEur": "150000.00", "serviceYears": "25.00", "terminationType": "improcedente", "irpfPct": "45.00"}, {"severanceEur": 30000000, "isCapped": true, "exemptSeveranceEur": 18000000, "taxableSeveranceEur": 12000000, "exceedsIrpfExemptCap": true, "severanceIrpfEur": 5400000, "totalNetEur": 24600000}, "€300k - €180k exempt = €120k taxable * 45% = €54k IRPF -> €246k net"],
+    ["O21", "Executive Objetivo €250k/yr, 20y -> €250k cap (€70k taxable at 45% IRPF)", {"grossAnnualSalaryEur": "250000.00", "serviceYears": "20.00", "terminationType": "objetivo", "irpfPct": "45.00"}, {"severanceEur": 25000000, "isCapped": true, "exemptSeveranceEur": 18000000, "taxableSeveranceEur": 7000000, "exceedsIrpfExemptCap": true, "severanceIrpfEur": 3150000, "totalNetEur": 21850000}, "€250k - €180k exempt = €70k taxable * 45% = €31.5k IRPF -> €218.5k net"],
+    ["O22", "SMI 2026 (€16,576/yr), 3 yrs Improcedente", {"grossAnnualSalaryEur": "16576.00", "serviceYears": "3.00", "terminationType": "improcedente"}, {"dailySalaryEur": 4541, "severanceEur": 449596, "isCapped": false}, "1657600 * 9900 / 36500 = 449595.616 -> 449596 cents (€4,495.96)"],
+    ["O23", "SMI 2026 (€16,576/yr), 3 yrs Objetivo", {"grossAnnualSalaryEur": "16576.00", "serviceYears": "3.00", "terminationType": "objetivo"}, {"dailySalaryEur": 4541, "severanceEur": 272482, "isCapped": false}, "1657600 * 6000 / 36500 = 272482.19 -> 272482 cents (€2,724.82)"],
+    ["O24", "Median salary €28,000/yr, 8 yrs Improcedente vs Objetivo comparison", {"grossAnnualSalaryEur": "28000.00", "serviceYears": "8.00", "terminationType": "improcedente"}, {"severanceEur": 2025205, "compObjetivoEur": 1227397, "compDeltaEur": 797808}, "28000*264/365=20252.05; 28000*160/365=12273.97; delta=7978.08"],
+    ["O25", "Mid-career €50,000/yr, 12.50 yrs Improcedente", {"grossAnnualSalaryEur": "50000.00", "serviceYears": "12.50", "terminationType": "improcedente"}, {"severanceEur": 5650685, "isCapped": false}, "50000*33*12.5/365 = 56506.8493 -> €56,506.85"],
+    ["O26", "Mid-career €50,000/yr, 12.50 yrs Objetivo", {"grossAnnualSalaryEur": "50000.00", "serviceYears": "12.50", "terminationType": "objetivo"}, {"severanceEur": 3424658, "isCapped": false}, "50000*20*12.5/365 = 34246.5753 -> €34,246.58"],
+    ["O27", "0% IRPF on Finiquito (only 6.50% SS applies)", {"terminationType": "voluntaria", "unpaidDays": "20", "irpfPct": "0.00"}, {"finiquitoGrossEur": 200000, "finiquitoSsEur": 13000, "finiquitoIrpfEur": 0, "totalDeductionsEur": 13000, "totalNetEur": 187000}, "€2,000 * 6.5% = €130 SS, €0 IRPF -> €1,870 net"],
+    ["O28", "Max 47% IRPF on Finiquito", {"terminationType": "voluntaria", "unpaidDays": "10", "irpfPct": "47.00"}, {"finiquitoGrossEur": 100000, "finiquitoSsEur": 6500, "finiquitoIrpfEur": 47000, "totalDeductionsEur": 53500, "totalNetEur": 46500}, "€1,000 - €65 SS - €470 IRPF = €465 net"],
+    ["O29", "Max 31 unpaid days + 60.0 unused vacation days", {"terminationType": "voluntaria", "unpaidDays": "31", "unusedVacationDays": "60.0", "irpfPct": "15.00"}, {"unpaidSalaryEur": 310000, "vacationPayEur": 600000, "finiquitoGrossEur": 910000, "finiquitoSsEur": 59150, "finiquitoIrpfEur": 136500, "totalDeductionsEur": 195650, "totalNetEur": 714350}, "31d (€3,100) + 60d (€6,000) = €9,100 gross; SS €591.50, IRPF €1,365 -> €7,143.50 net"],
+    ["O30", "Fractional vacation days (2.5 days, 0% IRPF)", {"terminationType": "voluntaria", "unusedVacationDays": "2.5", "irpfPct": "0.00"}, {"vacationPayEur": 25000, "finiquitoSsEur": 1625, "totalNetEur": 23375}, "2.5 * €100 = €250; 6.5% SS = €16.25; net = €233.75"],
+    ["O31", "HALF_UP rounding on 6.50% SS (€1.00 pagas -> 6.5 cents -> 7 cents)", {"terminationType": "voluntaria", "proratedPagasEur": "1.00", "irpfPct": "0.00"}, {"finiquitoGrossEur": 100, "finiquitoSsEur": 7, "totalNetEur": 93}, "100 * 650 / 10000 = 6.5 -> HALF_UP rounds to 7 cents"],
+    ["O32", "Max 60.00 service years Improcedente on €40,000/yr (24m cap €80,000)", {"grossAnnualSalaryEur": "40000.00", "serviceYears": "60.00", "terminationType": "improcedente"}, {"severanceEur": 8000000, "isCapped": true, "compObjetivoEur": 4000000, "compDeltaEur": 4000000}, "60y hits 24m cap €80,000 (objetivo hits 12m cap €40,000; delta €40,000)"],
+    ["O33", "Minimum salary €1.00/yr, 1 yr Improcedente", {"grossAnnualSalaryEur": "1.00", "serviceYears": "1.00", "terminationType": "improcedente"}, {"dailySalaryEur": 0, "severanceEur": 9, "isCapped": false}, "100 * 3300 / 36500 = 9.04 -> 9 cents (€0.09)"],
+    ["O34", "Effective window start 2012-02-12 (post-reform 33d/24m)", {"serviceYears": "1.00", "terminationType": "improcedente"}, {"severanceEur": 330000, "compObjetivoEur": 200000, "compDeltaEur": 130000}, "1 yr * 33d * €100 = €3,300.00 on 2012-02-12 effective start", "2012-02-12"]
+  ]
+}

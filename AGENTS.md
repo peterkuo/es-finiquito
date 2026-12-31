@@ -1,17 +1,7 @@
-# es-finiquito 專案規則
+# es-finiquito — Project Guide
 
-此為獨立的 GitHub Pages Web App。先讀全域指示指定的共用庫，或相鄰的 ../webapp-kit/AGENTS.md 及其共用章節。無法存取時，讀 [完整規則快照](docs/WEBAPP-RULES.md)。本專案的具體例外優先。用繁體中文溝通。
-
-- 每次施工先依共用開工流程檢查規範更新。已登記時從共用庫執行 `node tools/audit.mjs changes es-finiquito`，核對收件匣和適用範圍。無可靠基準時重讀完整原文。再按固定順序查本專案的 `README.md`、`docs/HANDOFF.md`、`docs/KNOWLEDGE.md`（**必先完整讀完第一層「願景／憲法／真人原話」與第二層「給人看的技術真相」，絕不擅改真人原話與憲法**）、`docs/RIGHTS.md` 和 Git 工作區；預設嚴格隔離不讀其他專案。保留既有修改。討論定案、出現隱性技術取捨、解坑或換題時依共用庫 `docs/KNOWLEDGE.md` 自動記錄重點並定期壓縮；使用者說「`收尾`」時依共用庫標準收尾 SOP 一次完成交接、知識更新、未提交盤點、釋鎖與共通規範建議。新偏好依共用流程維護，不在多個專案重複改寫。
-- 只有本產品負責窗口可依授權改本產品。直接討論、指定文件化、疑慮、取捨與回顧依共用庫的私人工作紀錄規範辦理。先累積的事項待確認後才施工。跨案問題回報，不代改其他 App。
-- 從本機總覽的本產品頁查待確認續談，換題時記下進度並主動確認是否續談。文件化要核對可從該頁找到。整理最有價值的產品特色，供公開清單徵詢。可質疑共通規範，與相關窗口及使用者討論，由使用者定案。
-- App 交付內容修改後先核對 origin/main，第一次預覽前執行 `node tools/prepare-preview.mjs` 編下一版並建置單檔，再跑 `node --test tools/verify.mjs` 及產品測試，確認離線檔與來源同步。用 `node tools/preview.mjs` 預覽。提供預覽後問「要不要 git & gh？」未獲同意先保留工作區，不暫存或提交。只同意 Git 就只做本機提交。
-- 明確同意 Git 與 GH 後才依共用流程存檔並發布。確認該 App 的 GitHub 目的地、隱私、授權與 Pages 設定，乾淨的 main 使用 `node tools/publish.mjs`，只核對並使用已預覽的版號，不再加一。另行等待 Pages 部署並核對線上版號及離線檔。
-
-## 本專案特有需求與 (A) 類硬地區分類
-
-- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，公開清單固定標記 `data-region="ES"`（Spain）。
-- **版本標記**：目前為 `v001 · Beta`（`version.js` 為 `v001`，頁首純文字低調顯示 `v001 · Beta by TaiOne`）。
-- **Beta 期語系與轉正條件**：Beta 期產品內文 UI 支援 `[es, en]`（首選語系不支援時自動回退 `en`）；`tools/directory-names.json` 維持全 18 語系。日後轉正（移除 `Beta` 標記）前須補齊全 18 語系 UI 並通過 5 角色黑盒假人驗貨（Persona QA）。
-- **雙導流按鈕**：`#moreApps` 固定放「？」說明彈窗底部並指向 `https://peterkuo.github.io/webApps/`；依 R053 純個人試算定位，分享按鈕 `#share` 放「？」說明彈窗頂端。
-- **核心法規基準（2025–2026）**：西班牙 Estatuto de los Trabajadores（RDLeg 2/2015 Art. 38 年假 30 天、Art. 49.1.c 臨時約期滿 12 天、Art. 53.1.b 客觀解雇 20 天上限 12 個月/360 天、Art. 56.1 不當解雇 33 天上限 24 個月/720 天、DT 11ª 2012-02-12 前 45 天分段與 42 個月/1260 天保留上限）；Art. 7.e LIRPF 法定資遣費免稅額 €180,000（臨時約期滿 12 天免社保但計入 IRPF）；TGSS 2026 勞工社保費率約 6.50%（含 0.15% MEI，臨時約 6.55%）。最高法院判例未滿一月一律進位為整月。
+- **Region / Model**: `ES` · `M06` · `calculator-kit v1.1.0` (locked `v1.1.0-shell`)
+- **Truth Source**: Read [docs/LAW-SPEC.md](docs/LAW-SPEC.md) first before modifying any statutory constant or formula.
+- **Locked Shell Files** (DO NOT edit directly): `calc-shell.js`, `sw.js`, `site.js`, `download.js`, `style.css`.
+- **Verification**: Run `node C:\projects\webApp\webapp-kit\tools\run-all-gates.mjs es-finiquito --out-dir <scratch>` after any change.
+- **Test Profile**: [tools/test-profile.json](tools/test-profile.json) (`confirmed`, `v001`).

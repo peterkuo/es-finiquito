@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "es-finiquito",
+  "defaultLang": "es",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "73049eb230f04409b54f7770e3d0f5d8f023366e03afe496302815c4f59a251c",
+    "site.js": "0afff6d839a655ebc8b38f53aab44248921322b83d9635571eeb3565b2bfcb53",
+    "download.js": "cbae5206af96c3a97ce5a3766f9e8eb76c238aec60b51562fb035ebe0b3ed82d",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}
