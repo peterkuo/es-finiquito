@@ -98,7 +98,8 @@ const messages = {
     resetInputsToo: 'Borrar y restablecer',
     conflictNotice: 'Los datos guardados cambiaron en otra pestaña.',
     reloadLatest: 'Cargar últimos datos',
-    overwriteSaved: 'Sobrescribir con actuales'
+    overwriteSaved: 'Sobrescribir con actuales',
+    shareApp: "Compartir esta app"
   },
   en: {
     title: 'Finiquito & Severance Calculator (Spain 2026)',
@@ -197,7 +198,8 @@ const messages = {
     resetInputsToo: 'Clear & reset inputs',
     conflictNotice: 'Saved data changed in another tab.',
     reloadLatest: 'Reload latest',
-    overwriteSaved: 'Overwrite saved'
+    overwriteSaved: 'Overwrite saved',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '西班牙離職結算與資遣費計算機（2026）',
@@ -296,7 +298,8 @@ const messages = {
     resetInputsToo: '清除並重設輸入',
     conflictNotice: '偵測到其他分頁修改了保存資料。',
     reloadLatest: '重新載入最新資料',
-    overwriteSaved: '以目前輸入覆寫'
+    overwriteSaved: '以目前輸入覆寫',
+    shareApp: "分享這個 App"
   }
 };
 
